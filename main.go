@@ -175,6 +175,11 @@ func copyDir(src, dst string) error {
 // jsonLD returns a schema.org <script> block for the page.
 func jsonLD(m Meta) string {
 	author := map[string]any{"@type": "Person", "name": site.Author, "url": site.BaseURL + "/"}
+	sameAs := []string{"https://github.com/vanpelt"}
+	if site.Twitter != "" {
+		sameAs = append(sameAs, "https://x.com/"+site.Twitter)
+	}
+	author["sameAs"] = sameAs
 	var data map[string]any
 	if m.OGType() == "article" {
 		data = map[string]any{

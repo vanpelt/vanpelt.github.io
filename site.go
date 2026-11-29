@@ -23,7 +23,7 @@ var site = Site{
 	Description: "A curious collection of concepts that interest me.",
 	BaseURL:     "https://cvp.sh",
 	Author:      "Chris Van Pelt",
-	Twitter:     "",
+	Twitter:     "vanpelt",
 	OGEndpoint:  "",
 }
 
