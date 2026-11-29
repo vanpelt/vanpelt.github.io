@@ -20,7 +20,7 @@ type Site struct {
 
 var site = Site{
 	Title:       "Chris Van Pelt",
-	Description: "A showcase and playground. Interactive explainers, small tools, a few talks, and the occasional post.",
+	Description: "A curious collection of concepts that interest me.",
 	BaseURL:     "https://cvp.sh",
 	Author:      "Chris Van Pelt",
 	Twitter:     "",

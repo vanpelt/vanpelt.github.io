@@ -89,8 +89,10 @@
   /* Shell */
   .shell {
     position: relative; z-index: 1;
-    display: grid; grid-template-columns: 220px minmax(0, 640px); gap: 96px;
-    max-width: 1280px; padding: 80px 112px 64px;
+    /* Content grows with the window up to 1080px; margins and gutter scale with it. */
+    display: grid; grid-template-columns: 200px minmax(0, 1080px);
+    gap: clamp(48px, 5vw, 80px);
+    padding: 80px clamp(24px, 4vw, 64px) 64px;
   }
   .sidebar { position: sticky; top: 80px; align-self: start; display: flex; flex-direction: column; gap: 40px; }
   .brand { display: flex; flex-direction: column; gap: 4px; }
@@ -102,7 +104,7 @@
   .nav a[aria-current="page"]::before { content: "→ "; }
 
   main { display: flex; flex-direction: column; gap: 72px; min-width: 0; }
-  .intro { margin: 0; font-size: 32px; line-height: 1.32; font-weight: 350; letter-spacing: -.005em; text-wrap: pretty; }
+  .intro { margin: 0; max-inline-size: 28em; font-size: 32px; line-height: 1.32; font-weight: 350; letter-spacing: -.005em; text-wrap: pretty; }
 
   /* Section label: "PLAYGROUND ———— 06" */
   .label {
@@ -115,18 +117,50 @@
   .section { display: flex; flex-direction: column; gap: 36px; }
   .section.compact { gap: 20px; }
 
-  /* Featured project */
-  .feature { display: flex; flex-direction: column; gap: 14px; }
-  .feature .frame {
-    position: relative; height: 300px; overflow: clip;
-    border: 1px solid var(--rule); border-radius: 8px;
+  /* Image cards. Featured cards share a row (one fills it, two sit side by
+   * side); the rest form a grid of tiles. Each card is its own size container:
+   * a wide one puts its text beside the image, a narrow one stacks. */
+  .featured {
+    display: grid; gap: 48px 40px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  }
+  .gallery {
+    display: grid; gap: 48px 32px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+  }
+  .feature, .card { container-type: inline-size; }
+  .feature article, .card article { display: flex; flex-direction: column; gap: 14px; }
+  @container (min-width: 760px) {
+    .feature article:has(> .frame) {
+      display: grid; grid-template-columns: 3fr 2fr; column-gap: 40px; align-content: center;
+    }
+    .feature article:has(> .frame) > .frame { grid-row: 1 / span 2; align-self: center; }
+    .feature article:has(> .frame) > h3 { align-self: end; }
+  }
+
+  /* The frame shows the whole image, inset by a bezel. A blurred, enlarged
+   * copy sits behind it, so the bezel glows with the image's own colours. */
+  .frame {
+    --bezel: 10px;
+    position: relative; overflow: clip; isolation: isolate;
+    padding: var(--bezel); border-radius: 10px;
+    background: var(--rule-soft);
     view-timeline: --frame;
   }
-  .feature .frame img { position: absolute; inset: 0 0 auto 0; width: 100%; }
-  .feature h3 { margin: 0; font-size: 30px; font-weight: 400; letter-spacing: -.01em; }
-  .feature p { margin: 0; color: var(--desc); text-wrap: pretty; }
-  .feature:hover { color: inherit; }
-  .feature:hover h3 { color: var(--accent); }
+  .card .frame { --bezel: 6px; border-radius: 8px; }
+  .frame { display: block; } /* <cvp-tilt> is inline by default */
+  .frame img { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; border-radius: 3px; }
+  .frame .glow {
+    position: absolute; inset: 0; z-index: -1; height: 100%; object-fit: cover; border-radius: 0;
+    filter: blur(14px) saturate(1.4); transform: scale(1.15); opacity: .85;
+  }
+  .feature h3, .card h3 { margin: 0; font-weight: 400; letter-spacing: -.01em; }
+  .feature h3 { font-size: clamp(26px, 4.2cqi, 34px); }
+  .card h3 { font-size: clamp(22px, 7cqi, 26px); }
+  .feature p, .card p { margin: 0; color: var(--desc); text-wrap: pretty; }
+  .card p { font-size: 17px; }
+  .feature:hover, .card:hover { color: inherit; }
+  .feature:hover h3, .card:hover h3 { color: var(--accent); }
 
   /* Project rows */
   .project {
@@ -151,6 +185,8 @@
   }
 
   /* Post */
+  /* Long-form text keeps a readable measure even as the column widens. */
+  .post { max-inline-size: 760px; }
   .post header { display: flex; flex-direction: column; gap: 12px; margin-bottom: 40px; }
   .post h1 { margin: 0; font-size: 48px; font-weight: 350; line-height: 1.08; letter-spacing: -.02em; text-wrap: balance; }
   .post time { font: 12px var(--font-mono); color: var(--meta); }
@@ -185,8 +221,6 @@
     .nav { flex-direction: row; gap: 16px; flex-wrap: wrap; }
     .nav a[aria-current="page"]::before { content: ""; }
     .intro { font-size: 26px; }
-    .feature .frame { height: auto; aspect-ratio: 1200 / 630; }
-    .feature .frame img { position: static; }
     .cvp { right: -4vw; }
   }
 }
@@ -208,16 +242,39 @@
 }
 @media (min-width: 961px) and (prefers-reduced-motion: no-preference) {
   @supports ((animation-timeline: view()) and (animation-range: entry)) {
-    /* Featured image slides ~12% inside its frame while the frame crosses the viewport. */
-    .feature .frame img {
-      animation: frame-drift linear both;
+    /* The glow behind each image drifts slowly as its frame crosses the viewport. */
+    .frame .glow {
+      animation: glow-drift linear both;
       animation-timeline: --frame;
     }
-    @keyframes frame-drift {
-      from { transform: translateY(-6%) scale(1.12); }
-      to { transform: translateY(6%) scale(1.12); }
+    @keyframes glow-drift {
+      from { transform: translateY(-8%) scale(1.25); }
+      to { transform: translateY(8%) scale(1.25); }
     }
   }
+}
+
+/* ---------- Hover tilt ----------
+ * <cvp-tilt> writes the pointer position as --px / --py (-1…1). The frame
+ * leans toward the cursor, the image slides with it and the glow behind slides
+ * the other way. The values are registered so they ease in and back out to 0
+ * rather than jumping; without @property support the motion is just snappier.
+ */
+@property --px { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --py { syntax: "<number>"; inherits: true; initial-value: 0; }
+@layer components {
+  .frame {
+    --shift: 6px;
+    /* Identity transforms up front, so hovering never creates a new stacking context. */
+    rotate: 0deg; translate: 0px; scale: 1;
+    transform: perspective(1000px) rotateY(calc(var(--px) * 3deg)) rotateX(calc(var(--py) * -3deg));
+  }
+  .card .frame { --shift: 4px; }
+  .frame img { translate: calc(var(--px) * var(--shift)) calc(var(--py) * var(--shift)); }
+  .frame .glow { translate: calc(var(--px) * var(--shift) * -3) calc(var(--py) * var(--shift) * -3); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .frame { transition: --px .35s ease-out, --py .35s ease-out; }
 }
 
 /* ---------- Embeds: light-DOM styles for component children ---------- */
