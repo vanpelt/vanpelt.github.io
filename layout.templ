@@ -12,6 +12,10 @@ templ Layout(m Meta, section string) {
 			<meta name="theme-color" content="#16161b" media="(prefers-color-scheme: dark)"/>
 			<meta name="theme-color" content="#212129" media="(prefers-color-scheme: light)"/>
 			<title>{ m.FullTitle() }</title>
+			// The SVG flips to a light tile in light mode; the .ico and touch icon stay dark.
+			<link rel="icon" href="/favicon.ico" sizes="any"/>
+			<link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+			<link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
 			@MetaTags(m)
 			<link rel="preconnect" href="https://fonts.googleapis.com"/>
 			<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
