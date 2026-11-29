@@ -24,7 +24,7 @@ var site = Site{
 	BaseURL:     "https://cvp.sh",
 	Author:      "Chris Van Pelt",
 	Twitter:     "vanpelt",
-	OGEndpoint:  "",
+	OGEndpoint:  "https://og.cvp.sh",
 }
 
 // Meta describes a single page for <title>, canonical, OpenGraph and Twitter tags.

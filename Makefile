@@ -15,7 +15,7 @@ dev:
 
 # OG image worker on http://localhost:8787, reading pages from the dev server.
 og:
-	cd worker && npx wrangler dev --var SITE_ORIGIN:http://localhost:8080
+	cd worker && SITE_ORIGIN=http://localhost:8080 npx cf dev
 
 clean:
 	rm -rf public

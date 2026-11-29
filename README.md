@@ -68,17 +68,19 @@ number input), so they still work without JS.
 
 ## Share images
 
-Every page gets `og:*`, `twitter:*` and JSON-LD tags. When `site.OGEndpoint` is
-set, `og:image` points at `<endpoint>/<page path>/og.png`. The worker fetches
-that page from the live site, reads its meta tags and renders a 1200×630 PNG,
-cached at the edge. Text comes from published pages only, so the worker can't
-be used to render arbitrary text and needs no secret.
+Every page gets `og:*`, `twitter:*` and JSON-LD tags, and `og:image` points at
+`https://og.cvp.sh/<page path>/og.png` (`site.OGEndpoint`). That Worker
+(`worker/`) fetches the page from the live site, reads its meta tags and renders
+a 1200×630 PNG in the site's type and colours, cached at the edge for a day.
+Text comes from published pages only, so the worker can't be used to render
+arbitrary text and needs no secret.
+
+The worker is a [`cf`](https://developers.cloudflare.com/cf/) project
+(`worker/cloudflare.config.ts`), not Wrangler.
 
 ```bash
 cd worker && npm install
-make og                         # worker on :8787, reading from `make dev`'s :8080
-go run . -drafts -og http://localhost:8787 -serve :8080   # point pages at the local worker
-cd worker && npx wrangler deploy                          # deploy (needs a Cloudflare login)
+make og                                                   # worker on :8787, reading pages from :8080
+go run . -drafts -og http://localhost:8787 -serve :8080   # site on :8080, pointing at the local worker
+cd worker && cf deploy --dry-run && cf deploy             # deploy (needs `cf auth login`)
 ```
-
-Then set `OGEndpoint` in `site.go` to the deployed worker URL.

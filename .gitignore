@@ -11,5 +11,6 @@
 # worker
 worker/node_modules/
 worker/.wrangler/
+worker/.cloudflare/
 
 .DS_Store
