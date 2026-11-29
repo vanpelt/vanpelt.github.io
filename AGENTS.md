@@ -66,9 +66,18 @@ exceptions are commands `cf` lacks, such as `npx wrangler tail vanpelt-og`.
 - **Worker:** `cd worker && cf deploy` publishes `vanpelt-og` on the custom
   domain `og.cvp.sh`. `make og` runs it locally on :8787 (via `cf dev`), with
   `SITE_ORIGIN` pointed at the local site on :8080.
-- **Edge cache:** rendered cards are cached for 24h per URL. After changing the
-  card design or a page's title or description, purge
-  `https://og.cvp.sh/<path>/og.png` for the affected pages with `cf cache purge -z cvp.sh` (check `--help`, then `--dry-run`).
+- **Edge cache:** rendered cards are cached for 24h per URL, and the worker
+  also caches the page HTML it reads for 5 minutes. After a page's title or
+  description changes (and the Pages deploy has finished), purge **both** the
+  page and its card, or the card is re-rendered from stale HTML:
+
+  ```bash
+  cf cache purge -z cvp.sh --dry-run --body '{"files":["https://cvp.sh/<path>","https://og.cvp.sh/<path>og.png"]}'
+  cf cache purge -z cvp.sh --force   --body '{"files":["https://cvp.sh/<path>","https://og.cvp.sh/<path>og.png"]}'
+  ```
+
+  `--force` is needed in a non-interactive shell; without it the command
+  prints `Aborted.` and changes nothing.
 
 ### DNS (zone `cvp.sh`)
 
