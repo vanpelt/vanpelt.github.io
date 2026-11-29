@@ -1,42 +1,73 @@
 package main
 
+import "fmt"
+
 templ HomePage(posts []Post) {
-	@Layout(Meta{Path: "/"}) {
-		<section class="intro">
-			<h1>{ site.Title }</h1>
-			<p>{ site.Description }</p>
+	@Layout(Meta{Path: "/"}, "playground") {
+		<p class="intro">A showcase and playground. Interactive explainers, small tools, a few talks, and the occasional post.</p>
+		<section class="section" id="playground">
+			<h2 class="label">Playground <span class="count">{ fmt.Sprintf("%02d", len(projects)) }</span></h2>
+			for _, p := range projects {
+				if p.Featured {
+					<a class="feature" href={ templ.SafeURL(p.URL) }>
+						<div class="frame">
+							// Likely the LCP element on desktop: load it early, never lazily.
+							<img src={ p.Image } alt="" width="1200" height="630" fetchpriority="high"/>
+						</div>
+						<h3>{ p.Title }</h3>
+						<p>{ p.Desc }</p>
+					</a>
+				} else {
+					<a class="project" href={ templ.SafeURL(p.URL) }>
+						<h3>{ p.Title }</h3>
+						<span class="path">{ p.Path }</span>
+						<p>{ p.Desc }</p>
+					</a>
+				}
+			}
 		</section>
 		if len(posts) > 0 {
-			<section class="posts">
-				<h2>Writing</h2>
-				<ul>
+			<section class="section compact" id="writing">
+				<h2 class="label">Writing</h2>
+				<ul class="list">
 					for _, p := range posts {
 						<li>
-							<a href={ templ.SafeURL(p.Path()) }>{ p.Title }</a>
-							<time datetime={ p.Date.Format("2006-01-02") }>{ p.Date.Format("Jan 2, 2006") }</time>
+							<a href={ templ.SafeURL(p.Path()) }>
+								<time class="k" datetime={ p.Date.Format("2006-01-02") }>{ p.Date.Format("2006·01·02") }</time>
+								<span>{ p.Title }</span>
+							</a>
 						</li>
 					}
 				</ul>
 			</section>
 		}
+		<section class="section compact" id="talks">
+			<h2 class="label">Talks</h2>
+			<ul class="list talks">
+				for _, t := range talks {
+					<li><a href={ templ.SafeURL(t.URL) }><span class="k">deck</span><span>{ t.Title }</span></a></li>
+				}
+			</ul>
+		</section>
 	}
 }
 
 templ PostPage(p Post) {
-	@Layout(p.Meta()) {
-		<article>
+	@Layout(p.Meta(), "writing") {
+		<article class="post">
 			<header>
+				<time datetime={ p.Date.Format("2006-01-02") }>{ p.Date.Format("2006·01·02") }</time>
 				<h1>{ p.Title }</h1>
-				<time datetime={ p.Date.Format("2006-01-02") }>{ p.Date.Format("January 2, 2006") }</time>
 			</header>
-			@templ.Raw(p.HTML)
+			<div class="prose">
+				@templ.Raw(p.HTML)
+			</div>
 		</article>
 	}
 }
 
 templ NotFoundPage() {
-	@Layout(Meta{Title: "Not found", Description: "That page doesn't exist.", Path: "/404.html"}) {
-		<h1>Not found</h1>
-		<p><a href="/">Head home</a></p>
+	@Layout(Meta{Title: "Not found", Description: "That page doesn't exist.", Path: "/404.html"}, "") {
+		<p class="intro">Not found. <a href="/">Head home →</a></p>
 	}
 }

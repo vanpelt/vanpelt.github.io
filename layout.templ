@@ -2,26 +2,58 @@ package main
 
 import "time"
 
-templ Layout(m Meta) {
+templ Layout(m Meta, section string) {
 	<!DOCTYPE html>
 	<html lang="en">
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<meta name="color-scheme" content="dark"/>
+			<meta name="theme-color" content="#16161b" media="(prefers-color-scheme: dark)"/>
+			<meta name="theme-color" content="#212129" media="(prefers-color-scheme: light)"/>
 			<title>{ m.FullTitle() }</title>
 			@MetaTags(m)
+			<link rel="preconnect" href="https://fonts.googleapis.com"/>
+			<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+			<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..700&family=Geist+Mono:wght@400;500&display=swap"/>
 			<link rel="stylesheet" href="/style.css"/>
 			<link rel="alternate" type="application/atom+xml" title={ site.Title } href="/feed.xml"/>
 		</head>
 		<body>
-			<header class="site-header">
-				<a href="/">{ site.Title }</a>
-			</header>
-			<main>
-				{ children... }
-			</main>
+			<div class="backdrop" aria-hidden="true">
+				<div class="cvp"><span>C</span><span>V</span><span>P</span></div>
+			</div>
+			<div class="shell">
+				<aside class="sidebar">
+					<div class="brand">
+						<a href="/">{ site.Title }</a>
+						<small>{ site.Host() }</small>
+					</div>
+					<nav class="nav" aria-label="Site">
+						@navLink("/#playground", "Playground", section == "playground")
+						@navLink("/#writing", "Writing", section == "writing")
+						@navLink("/#talks", "Talks", false)
+						@navLink("/feed.xml", "Feed", false)
+					</nav>
+				</aside>
+				<main>
+					{ children... }
+					<footer class="site-footer">
+						<span>© { yearNow() } { site.Author }</span>
+						<span><a href="/feed.xml">feed.xml</a> · <a href="https://github.com/vanpelt">github</a></span>
+					</footer>
+				</main>
+			</div>
 		</body>
 	</html>
+}
+
+templ navLink(href, label string, current bool) {
+	if current {
+		<a href={ templ.SafeURL(href) } aria-current="page">{ label }</a>
+	} else {
+		<a href={ templ.SafeURL(href) }>{ label }</a>
+	}
 }
 
 // MetaTags emits description, canonical, OpenGraph, Twitter and JSON-LD.

@@ -10,7 +10,7 @@ build: generate
 # Rebuilds on .go, .templ, .md and static/ changes; includes drafts.
 dev:
 	go tool templ generate -watch -proxy=http://localhost:8080 -open-browser=false \
-		-watch-pattern='(.+\.go$$)|(.+\.templ$$)|(.+_templ\.txt$$)|(.+\.md$$)|(static/.+)' \
+		-watch-pattern='(.+\.go$$)|(.+\.templ$$)|(.+_templ\.txt$$)|(.+\.md$$)|(static/.+)|(styles/.+)|(components/.+)' \
 		-cmd='go run . -drafts -serve :8080'
 
 # OG image worker on http://localhost:8787, reading pages from the dev server.

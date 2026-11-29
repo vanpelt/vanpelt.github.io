@@ -1,0 +1,11 @@
+<style>
+  :host {
+    display: inline-flex; align-items: baseline; gap: .12em;
+    color: var(--accent); border-bottom: 1px dashed currentColor;
+    cursor: ew-resize; touch-action: pan-y;
+  }
+  :host([hidden]) { display: none; }
+  :host(:state(scrubbing)) { border-bottom-style: solid; user-select: none; }
+  span { font: 500 .55em var(--font-mono, monospace); opacity: .7; }
+</style>
+<slot></slot><span aria-hidden="true">↔</span>

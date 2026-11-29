@@ -5,6 +5,9 @@
 *_templ.go
 *_templ.txt
 
+# pinned Tailwind CLI (scripts/tailwind.sh)
+/.bin/
+
 # worker
 worker/node_modules/
 worker/.wrangler/

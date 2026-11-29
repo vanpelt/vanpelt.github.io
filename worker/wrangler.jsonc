@@ -5,8 +5,8 @@
   "compatibility_date": "2026-11-01",
   "vars": {
     // Where the static site lives; the worker reads page meta tags from here.
-    "SITE_ORIGIN": "https://vanpelt.github.io"
+    "SITE_ORIGIN": "https://cvp.sh"
   }
   // Add a custom domain once you pick one, e.g.:
-  // "routes": [{ "pattern": "og.example.com", "custom_domain": true }]
+  // "routes": [{ "pattern": "og.cvp.sh", "custom_domain": true }]
 }

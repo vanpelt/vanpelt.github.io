@@ -20,8 +20,8 @@ type Site struct {
 
 var site = Site{
 	Title:       "Chris Van Pelt",
-	Description: "Personal homepage of Chris Van Pelt.",
-	BaseURL:     "https://vanpelt.github.io",
+	Description: "A showcase and playground. Interactive explainers, small tools, a few talks, and the occasional post.",
+	BaseURL:     "https://cvp.sh",
 	Author:      "Chris Van Pelt",
 	Twitter:     "",
 	OGEndpoint:  "",
@@ -86,3 +86,13 @@ func absURL(p string) string {
 	}
 	return site.BaseURL + "/" + strings.TrimLeft(p, "/")
 }
+
+// Host is the bare domain shown under the name in the sidebar.
+func (s Site) Host() string {
+	if u, err := url.Parse(s.BaseURL); err == nil {
+		return u.Host
+	}
+	return s.BaseURL
+}
+
+func yearNow() string { return time.Now().Format("2006") }

@@ -2,21 +2,29 @@
 //
 //	go tool templ generate && go run .           # build into ./public
 //	go run . -drafts -serve :8080                # build with drafts and serve
+//
+// The build renders templ pages and Markdown posts, wires up web-component
+// embeds (components.go), then compiles styles/site.css with the Tailwind
+// standalone CLI, which scans the templ, Go, Markdown and component sources.
 package main
 
 //go:generate go tool templ generate
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"encoding/xml"
 	"flag"
+	"fmt"
 	"io"
 	"io/fs"
 	"log"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/a-h/templ"
@@ -39,9 +47,28 @@ func main() {
 	log.Printf("built %s in %s", *out, time.Since(start).Round(time.Millisecond))
 
 	if *serve != "" {
+		mux := http.NewServeMux()
+		mux.Handle("/", http.FileServer(http.Dir(*out)))
+		// Sparky is a separate Pages project served at /sparky/ in production;
+		// pass it through so its links and images work locally.
+		mux.HandleFunc("/sparky/", proxySparky)
 		log.Printf("serving %s on %s", *out, *serve)
-		log.Fatal(http.ListenAndServe(*serve, http.FileServer(http.Dir(*out))))
+		log.Fatal(http.ListenAndServe(*serve, mux))
 	}
+}
+
+func proxySparky(w http.ResponseWriter, r *http.Request) {
+	res, err := http.Get(site.BaseURL + r.URL.RequestURI())
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadGateway)
+		return
+	}
+	defer res.Body.Close()
+	if ct := res.Header.Get("Content-Type"); ct != "" {
+		w.Header().Set("Content-Type", ct)
+	}
+	w.WriteHeader(res.StatusCode)
+	io.Copy(w, res.Body)
 }
 
 func build(out string, drafts bool) error {
@@ -55,6 +82,14 @@ func build(out string, drafts bool) error {
 	if err != nil {
 		return err
 	}
+	comps, err := loadComponents()
+	if err != nil {
+		return err
+	}
+	if err := copyComponentScripts(comps, out); err != nil {
+		return err
+	}
+	render := func(path string, c templ.Component) error { return renderPage(path, c, comps) }
 
 	if err := render(filepath.Join(out, "index.html"), HomePage(posts)); err != nil {
 		return err
@@ -70,19 +105,43 @@ func build(out string, drafts bool) error {
 	if err := writeFeed(filepath.Join(out, "feed.xml"), posts); err != nil {
 		return err
 	}
-	return writeSitemap(filepath.Join(out, "sitemap.xml"), posts)
+	if err := writeSitemap(filepath.Join(out, "sitemap.xml"), posts); err != nil {
+		return err
+	}
+	return buildCSS(filepath.Join(out, "style.css"))
 }
 
-func render(path string, c templ.Component) error {
+func renderPage(path string, c templ.Component, comps map[string]component) error {
+	var buf bytes.Buffer
+	if err := c.Render(context.Background(), &buf); err != nil {
+		return err
+	}
+	page, err := enhance(buf.Bytes(), comps)
+	if err != nil {
+		return fmt.Errorf("%s: %w", path, err)
+	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
-	f, err := os.Create(path)
-	if err != nil {
-		return err
+	return os.WriteFile(path, page, 0o644)
+}
+
+// buildCSS compiles styles/site.css with the pinned Tailwind standalone CLI.
+// Set TAILWIND to use a different binary.
+func buildCSS(dst string) error {
+	bin := os.Getenv("TAILWIND")
+	if bin == "" {
+		b, err := exec.Command("scripts/tailwind.sh").Output()
+		if err != nil {
+			return fmt.Errorf("fetching tailwind: %w", err)
+		}
+		bin = strings.TrimSpace(string(b))
 	}
-	defer f.Close()
-	return c.Render(context.Background(), f)
+	cmd := exec.Command(bin, "-i", "styles/site.css", "-o", dst, "--minify")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("tailwind: %w\n%s", err, out)
+	}
+	return nil
 }
 
 func copyDir(src, dst string) error {
