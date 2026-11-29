@@ -1,0 +1,10 @@
+# build output
+/public/
+/dist/
+/_site/
+
+# tooling
+.DS_Store
+.venv/
+__pycache__/
+*_templ.txt
