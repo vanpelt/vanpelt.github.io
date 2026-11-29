@@ -1,0 +1,64 @@
+package main
+
+import "time"
+
+templ Layout(m Meta) {
+	<!DOCTYPE html>
+	<html lang="en">
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<title>{ m.FullTitle() }</title>
+			@MetaTags(m)
+			<link rel="stylesheet" href="/style.css"/>
+			<link rel="alternate" type="application/atom+xml" title={ site.Title } href="/feed.xml"/>
+		</head>
+		<body>
+			<header class="site-header">
+				<a href="/">{ site.Title }</a>
+			</header>
+			<main>
+				{ children... }
+			</main>
+		</body>
+	</html>
+}
+
+// MetaTags emits description, canonical, OpenGraph, Twitter and JSON-LD.
+// The OG worker reads og:title, og:description, og:type and
+// article:published_time back out of the built page, so keep those names.
+templ MetaTags(m Meta) {
+	<meta name="description" content={ m.Desc() }/>
+	<link rel="canonical" href={ m.URL() }/>
+	<meta property="og:site_name" content={ site.Title }/>
+	<meta property="og:type" content={ m.OGType() }/>
+	<meta property="og:title" content={ m.OGTitle() }/>
+	<meta property="og:description" content={ m.Desc() }/>
+	<meta property="og:url" content={ m.URL() }/>
+	<meta property="og:locale" content="en_US"/>
+	<meta name="twitter:title" content={ m.OGTitle() }/>
+	<meta name="twitter:description" content={ m.Desc() }/>
+	if img := m.ImageURL(); img != "" {
+		<meta property="og:image" content={ img }/>
+		<meta property="og:image:type" content="image/png"/>
+		<meta property="og:image:width" content="1200"/>
+		<meta property="og:image:height" content="630"/>
+		<meta property="og:image:alt" content={ m.OGTitle() }/>
+		<meta name="twitter:card" content="summary_large_image"/>
+		<meta name="twitter:image" content={ img }/>
+	} else {
+		<meta name="twitter:card" content="summary"/>
+	}
+	if site.Twitter != "" {
+		<meta name="twitter:site" content={ "@" + site.Twitter }/>
+		<meta name="twitter:creator" content={ "@" + site.Twitter }/>
+	}
+	if m.OGType() == "article" {
+		<meta property="article:published_time" content={ m.Published.Format(time.RFC3339) }/>
+		if !m.Updated.IsZero() {
+			<meta property="article:modified_time" content={ m.Updated.Format(time.RFC3339) }/>
+		}
+		<meta property="article:author" content={ site.Author }/>
+	}
+	@templ.Raw(jsonLD(m))
+}

@@ -1,10 +1,12 @@
 # build output
 /public/
-/dist/
-/_site/
 
-# tooling
-.DS_Store
-.venv/
-__pycache__/
+# templ generated code (CI and `make` regenerate it)
+*_templ.go
 *_templ.txt
+
+# worker
+worker/node_modules/
+worker/.wrangler/
+
+.DS_Store

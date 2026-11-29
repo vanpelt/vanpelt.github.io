@@ -1,0 +1,42 @@
+package main
+
+templ HomePage(posts []Post) {
+	@Layout(Meta{Path: "/"}) {
+		<section class="intro">
+			<h1>{ site.Title }</h1>
+			<p>{ site.Description }</p>
+		</section>
+		if len(posts) > 0 {
+			<section class="posts">
+				<h2>Writing</h2>
+				<ul>
+					for _, p := range posts {
+						<li>
+							<a href={ templ.SafeURL(p.Path()) }>{ p.Title }</a>
+							<time datetime={ p.Date.Format("2006-01-02") }>{ p.Date.Format("Jan 2, 2006") }</time>
+						</li>
+					}
+				</ul>
+			</section>
+		}
+	}
+}
+
+templ PostPage(p Post) {
+	@Layout(p.Meta()) {
+		<article>
+			<header>
+				<h1>{ p.Title }</h1>
+				<time datetime={ p.Date.Format("2006-01-02") }>{ p.Date.Format("January 2, 2006") }</time>
+			</header>
+			@templ.Raw(p.HTML)
+		</article>
+	}
+}
+
+templ NotFoundPage() {
+	@Layout(Meta{Title: "Not found", Description: "That page doesn't exist.", Path: "/404.html"}) {
+		<h1>Not found</h1>
+		<p><a href="/">Head home</a></p>
+	}
+}
