@@ -24,7 +24,10 @@ func month(y int, m time.Month) time.Time { return time.Date(y, m, 1, 0, 0, 0, 0
 const sparky = "/sparky/"
 
 var projects = []Project{
-	{Title: "Spectrum", URL: sparky + "tools/spectrum/", Path: "tools/spectrum", Featured: true,
+	{Title: "The view from my childhood", URL: sparky + "tools/spencer/", Path: "tools/spencer", Featured: true,
+		Image: sparky + "tools/spencer/og-image.jpg",
+		Desc:  "A year through our kitchen window in Spencer, Iowa. My sister and I were on storm patrol, watching the clouds roll in over the water tower."},
+	{Title: "Spectrum", URL: sparky + "tools/spectrum/", Path: "tools/spectrum",
 		Image: sparky + "tools/spectrum/og-image.png",
 		Desc:  "An interactive guide to the electromagnetic spectrum, from radio waves to gamma rays."},
 	{Title: "The Dial", URL: sparky + "tools/dial/", Path: "tools/dial",
