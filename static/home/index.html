@@ -2,8 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#16161b">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Spencer">
   <title>The view from my childhood · Spencer, Iowa</title>
   <meta name="description" content="A year through our kitchen window in Spencer, Iowa. My sister and I were on storm patrol, watching the clouds roll in over the water tower.">
   <link rel="canonical" href="https://cvp.sh/sparky/tools/spencer/">
@@ -18,9 +22,29 @@
   <meta property="og:image:alt" content="A blue water tower above a cornfield in the glow of an Iowa sunset.">
   <meta name="twitter:card" content="summary_large_image">
   <style>
+    /* iOS samples the outer page for the Home Screen status bar, not the canvas. */
+    :root { --bg: #16161b; color-scheme: dark; }
+    html, body, main, iframe { background-color: var(--bg); }
     body { margin: 0; }
+    main {
+      position: fixed;
+      inset: 0;
+      /* The embedded player may not receive the device's safe-area insets. */
+      padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+               env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    }
     iframe, img { display: block; width: 100%; height: 100%; border: 0; object-fit: cover; }
-    main { position: fixed; inset: 0; }
+    @media (display-mode: standalone) {
+      /* Blend the system edge into the sky without covering the controls. */
+      main::after {
+        content: "";
+        position: absolute;
+        inset: env(safe-area-inset-top, 0px) 0 auto;
+        height: min(4vh, 24px);
+        background: linear-gradient(var(--bg), transparent);
+        pointer-events: none;
+      }
+    }
   </style>
   <noscript><style>iframe { display: none; }</style></noscript>
 </head>
