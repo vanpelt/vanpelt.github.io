@@ -1,86 +1,154 @@
-# cvp.sh
+# [cvp.sh](https://cvp.sh/)
 
-Personal homepage and playground, served at https://cvp.sh from this repo's
-GitHub Pages site. [templ](https://templ.guide) components and
-[goldmark](https://github.com/yuin/goldmark) Markdown are rendered by a small
-Go program; styles are Tailwind v4, compiled by the standalone CLI (no Node in
-the site build). GitHub Actions builds and deploys `main`.
+Chris Van Pelt’s personal site. The [Playground](https://cvp.sh/#playground)
+collects interactive explainers and small tools, alongside
+[writing](https://cvp.sh/#writing) and [talks](https://cvp.sh/#talks).
 
-The previous HubPress-era site lives at the `legacy-hubpress` tag.
+This repo builds the static site for GitHub Pages and contains the Cloudflare
+Worker that renders share images. The interactive projects and slide decks
+live in [Sparky](https://github.com/vanpelt/sparky), a separate GitHub Pages
+project served under the same domain.
 
-## Layout
+## Where to make a change
 
-| Path | What |
+| What you see | Where to edit |
 | --- | --- |
-| `site.go` | Site config (title, base URL, OG worker endpoint) and page `Meta` |
-| `projects.go` | Playground projects and talks shown on the home page |
-| `layout.templ` | HTML shell, sidebar, and all SEO / OpenGraph / Twitter / JSON-LD tags |
-| `pages.templ` | Home, post and 404 pages |
-| `styles/site.css` | Tailwind entry: design tokens, component styles, CSS-only parallax |
-| `content/posts/*.md` | Posts with YAML front matter (`title`, `date`, `description`, `image`, `draft`) |
-| `components/<tag>/` | Web-component embeds usable from any page or post (see below) |
-| `static/` | Copied as-is into the output |
-| `main.go`, `components.go` | The build: pages, embeds, CSS, `feed.xml`, `sitemap.xml` |
-| `scripts/tailwind.sh` | Fetches the pinned, checksum-verified Tailwind CLI into `.bin/` |
-| `worker/` | Cloudflare Worker that renders share images |
+| [Homepage](https://cvp.sh/) projects and talks | [projects.go](projects.go) controls order, links, images and featured placement. |
+| [Posts](https://cvp.sh/#writing) | [content/posts/](content/posts/) holds Markdown. [content.go](content.go) reads front matter and renders it with goldmark. |
+| Site title, author, URLs and share defaults | [site.go](site.go) |
+| Navigation, page layout and metadata | [layout.templ](layout.templ) defines the shared shell. [pages.templ](pages.templ) renders the homepage, posts and 404. |
+| Colours, typography and layout | [styles/site.css](styles/site.css) defines the Tailwind v4 tokens and component styles. |
+| [Spencer at /home](https://cvp.sh/home/) | [static/home/](static/home/) holds the full-window wrapper, tiger icons and [sunset share card](static/home/spencer-sunset.jpg). |
+| [Spencer player](https://cvp.sh/sparky/tools/spencer/) | [Sparky’s tools/spencer/](https://github.com/vanpelt/sparky/tree/main/tools/spencer) contains the scene, audio and controls. |
+| Generated share cards | [worker/src/index.ts](worker/src/index.ts) renders the images served by `og.cvp.sh`. |
 
-## Develop
+The featured card for **The view from my childhood** links directly to
+`/sparky/tools/spencer/`. The short URL `/home/` embeds that same player in
+an iframe. Publishing Spencer in Sparky updates both views without a rebuild
+here. Changing the featured project leaves `/home/` pointing at Spencer.
 
-Needs Go 1.24+ (templ runs via `go tool`) and curl (first build fetches Tailwind).
+## Run locally
 
-```bash
-make dev     # live reload at http://localhost:7331, drafts included
-make build   # production build into ./public
+Use the Go version in [go.mod](go.mod) (currently 1.27.4), Make, Bash and
+curl. Go manages [templ](https://templ.guide) as a tool.
+[The Tailwind script](scripts/tailwind.sh) downloads and verifies the pinned
+standalone CLI on first use. Set `TAILWIND` to an existing binary to override
+it. Only the optional Worker needs Node.js.
+
+To build the production site and check the Go code, run these commands
+from the repo root.
+
+```sh
+make build
+go vet ./...
 ```
 
-The dev server proxies `/sparky/` to the live site, since the
-[sparky](https://github.com/vanpelt/sparky) project pages are served there.
+`make build` runs `make generate` and then `go run . -out public`.
+[main.go](main.go) **recreates the output directory** on each build.
+It copies [static/](static/) verbatim, renders the pages, compiles CSS and
+writes an [Atom feed](https://cvp.sh/feed.xml) of posts and a
+[sitemap](https://cvp.sh/sitemap.xml) of the homepage and posts.
+Git ignores both `public/` and generated `*_templ.go` files.
 
-## Styling
+### Preview changes
 
-`styles/site.css` follows shadcn's Tailwind v4 shape: raw tokens on `:root`
-(dark, plus a lifted "light" that stays dark), exposed with `@theme inline` as
-`bg`, `fg`, `desc`, `label`, `meta`, `rule`, `rule-soft`, `accent` and `cvp`.
-Tailwind's default palette and fonts are cleared, so utilities can only use the
-design's colours and its two faces (`font-serif` Newsreader, `font-mono` Geist
-Mono). The design's named classes sit in `@layer components`, so a utility on
-the same element wins.
+```sh
+make generate
+go run . -drafts -serve :8080
+```
 
-## Embeds: Markdown + web components
+Open [localhost:8080](http://localhost:8080/) to see drafts. The Go server
+proxies `/sparky/` to the live site, so [Spencer](http://localhost:8080/home/)
+shows the deployed player and requires a network connection.
 
-Posts are Markdown, and raw HTML passes through, so any custom element works
-inline, MDX-style but with no JSX or framework:
+For live reload, run `make dev` instead and open [localhost:7331](http://localhost:7331/).
+If the watcher keeps restarting on changes to `public/components/`, use the
+two commands above and restart after edits. Stop the server before rebuilding
+into the same directory.
+
+To inspect just the built files, serve `public/` with any static server,
+for example `python3 -m http.server 8000 --directory public`. This skips
+the Sparky proxy.
+
+## Publish a post
+
+Create a file such as `content/posts/2026-12-17-first-snow.md`.
 
 ```md
-Drag this: <cvp-scrub><input type="number" value="42" min="0" max="100" aria-label="Rate"></cvp-scrub>
+---
+title: First snow
+date: 2026-12-17
+description: Watching the first flakes fall over the water tower.
+draft: true
+---
+
+Write the post here.
 ```
 
-Each component is a folder in `components/` named after its tag:
+The filename gives this post the URL `/posts/first-snow/` after the date
+prefix is removed. Set `slug` to override it, `updated` for a revision date,
+or `image` for a custom share image. Include a title and date in the front
+matter even when the filename contains a date. Remove `draft: true` to
+publish. Future-dated posts also publish immediately unless marked as drafts.
 
-- `element.js` defines the custom element. It is published as
-  `/components/<tag>.js` and loaded as a module only on pages that use the tag.
-- `template.html` (optional) is inlined into every instance as Declarative
-  Shadow DOM, so the component is styled before any JS runs.
+## Components and styling
 
-A tag with no component folder fails the build. Build components as
-progressive enhancements of real HTML (as `cvp-scrub` does with a native
-number input), so they still work without JS.
+Markdown can include raw HTML. The [draft example](content/posts/2026-11-28-hello-world.md)
+uses `<cvp-scrub>` around a native number input, so it still works without
+JavaScript. The homepage uses `<cvp-tilt>` on project cards.
+
+Give each custom element a matching folder in [components/](components/).
+[components.go](components.go) loads `element.js` as a module only on pages
+that use the tag and inlines an optional `template.html` as Declarative
+Shadow DOM. An unknown tag fails the build. Static files bypass this step.
+
+Use the tokens in [styles/site.css](styles/site.css) for colours and type.
+The Tailwind theme replaces the default palette and maps `font-serif` to
+Newsreader and `font-mono` to Geist Mono. Both colour schemes stay dark.
+Shared styles live in `@layer components` so utilities can override them.
 
 ## Share images
 
-Every page gets `og:*`, `twitter:*` and JSON-LD tags, and `og:image` points at
-`https://og.cvp.sh/<page path>/og.png` (`site.OGEndpoint`). That Worker
-(`worker/`) fetches the page from the live site, reads its meta tags and renders
-a 1200×630 PNG in the site's type and colours, cached at the edge for a day.
-Text comes from published pages only, so the worker can't be used to render
-arbitrary text and needs no secret.
+The homepage and posts default to a 1200 × 630 PNG generated from their
+published metadata. For example, [Hello again](https://cvp.sh/posts/hello/)
+gets [this card](https://og.cvp.sh/posts/hello/og.png). A post’s `image`
+field takes precedence. The standalone `/home/` page sets its own metadata
+and uses a static JPEG.
 
-The worker is a [`cf`](https://developers.cloudflare.com/cf/) project
-(`worker/cloudflare.config.ts`), not Wrangler.
+To preview generated cards, use npm and a Node.js version supported by the
+locked `cf` CLI (for example, Node 24.22 or newer in the 24.x series).
+Stop any preview server on port 8080 first. Start both terminals in the
+repo root.
 
-```bash
-cd worker && npm install
-make og                                                   # worker on :8787, reading pages from :8080
-go run . -drafts -og http://localhost:8787 -serve :8080   # site on :8080, pointing at the local worker
-cd worker && cf deploy --dry-run && cf deploy             # deploy (needs `cf auth login`)
+```sh
+# Terminal 1 — build and serve pages that point to the local Worker
+make generate
+go run . -drafts -og http://localhost:8787 -serve :8080
 ```
+
+```sh
+# Terminal 2 — install, check and start the Worker
+npm --prefix worker ci
+npm --prefix worker run typecheck
+make og
+```
+
+Open [the local card](http://localhost:8787/posts/hello/og.png). The Worker
+reads the page from port 8080. In production it caches page HTML for five
+minutes and cards for 24 hours. See [AGENTS.md](AGENTS.md) for cache purges
+and DNS settings.
+
+## Deployment
+
+[Deploy site](.github/workflows/pages.yml) generates templates, runs
+`go vet`, builds the site and uploads `public/` on pull requests, pushes to
+`main` and manual runs. Only pushes to `main` and manual runs deploy to
+GitHub Pages. The custom domain is configured in Pages settings.
+
+Deploy the [Worker](worker/cloudflare.config.ts) separately after installing
+its dependencies and authenticating with `cf`. From the repo root, run
+`cd worker`, then `npx cf deploy --dry-run`. Review the output before
+running `npx cf deploy`.
+
+The previous HubPress site is archived at
+[`legacy-hubpress`](https://github.com/vanpelt/vanpelt.github.io/tree/legacy-hubpress).
